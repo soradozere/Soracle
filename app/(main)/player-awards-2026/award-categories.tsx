@@ -50,6 +50,8 @@ export const AWARD_CATEGORIES: AwardCategory[] = [
       { title: "Jin: R2D2 by Yuki", youtubeId: "TYwxilqlZz4" },
       { title: "Cooky by Yuki", youtubeId: "a7QlPzI0rqo" },
       { title: "Yuki: exec.cfg", youtubeId: "OhtwvjJZOlY" },
+      { title: "Jin by Yuki", youtubeId: "Jhfyw55JGLo" },
+      { title: "Yuki: Will You", youtubeId: "cNwwXdb5bO0" },
     ],
   },
   {
