@@ -52,6 +52,31 @@ export async function castPlayerVote(category: string, nomineePlayerId: string, 
   return { success: true }
 }
 
+export async function castRenderVote(category: string, youtubeId: string, comment: string): Promise<ActionResult> {
+  const auth = await requireVoter()
+  if (!auth.ok) return { success: false, error: auth.error }
+
+  const known = AWARD_CATEGORIES.find((c) => categorySlug(c.title) === category)
+  if (!known || known.kind !== "render") return { success: false, error: "Unknown category." }
+  if (!known.renders?.some((r) => r.youtubeId === youtubeId)) return { success: false, error: "Pick one of the videos first." }
+
+  const supabase = createServiceClient()
+  const { error } = await supabase.from("award_votes_2026").upsert(
+    {
+      category,
+      voter_player_id: auth.playerId,
+      nominee_player_id: null,
+      quote_text: null,
+      nominee_video_id: youtubeId,
+      comment: comment.trim().slice(0, COMMENT_MAX_LENGTH) || null,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "voter_player_id,category" },
+  )
+  if (error) return { success: false, error: "Could not save your vote. Try again." }
+  return { success: true }
+}
+
 export async function castQuoteVote(quoteText: string, comment: string): Promise<ActionResult> {
   const auth = await requireVoter()
   if (!auth.ok) return { success: false, error: auth.error }

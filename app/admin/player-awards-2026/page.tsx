@@ -12,6 +12,7 @@ interface VoteRow {
   voter_player_id: string
   nominee_player_id: string | null
   quote_text: string | null
+  nominee_video_id: string | null
   comment: string | null
   updated_at: string
 }
@@ -30,7 +31,7 @@ export default async function PlayerAwardsAdminPage() {
   const [{ data: votes }, { data: players }] = await Promise.all([
     supabase
       .from("award_votes_2026")
-      .select("id, category, voter_player_id, nominee_player_id, quote_text, comment, updated_at")
+      .select("id, category, voter_player_id, nominee_player_id, quote_text, nominee_video_id, comment, updated_at")
       .order("updated_at", { ascending: false }),
     supabase.from("players").select("id, name"),
   ])
@@ -47,7 +48,7 @@ export default async function PlayerAwardsAdminPage() {
     <div className="min-h-screen" style={{ background: "var(--color-background)" }}>
       <AdminHeader
         title="Player Awards 2026"
-        subtitle={`Votes as they come in, 12 categories · signed in as ${label}`}
+        subtitle={`Votes as they come in, ${AWARD_CATEGORIES.length} categories · signed in as ${label}`}
         actions={
           <Link href="/admin">
             <Button variant="outline" size="sm">
@@ -63,13 +64,19 @@ export default async function PlayerAwardsAdminPage() {
           const slug = categorySlug(category.title)
           const rows = votesByCategory.get(slug) ?? []
 
-          // Nominee picks only — a tally has nothing to count for freeform quotes.
+          // Nominee/video picks only — a tally has nothing to count for freeform quotes.
           const tally = new Map<string, number>()
           if (category.kind === "player") {
             for (const row of rows) {
               if (!row.nominee_player_id) continue
               const name = nameById.get(row.nominee_player_id) ?? "Unknown player"
               tally.set(name, (tally.get(name) ?? 0) + 1)
+            }
+          } else if (category.kind === "render") {
+            for (const row of rows) {
+              if (!row.nominee_video_id) continue
+              const title = category.renders?.find((r) => r.youtubeId === row.nominee_video_id)?.title ?? "Unknown video"
+              tally.set(title, (tally.get(title) ?? 0) + 1)
             }
           }
           const sortedTally = [...tally.entries()].sort((a, b) => b[1] - a[1])
@@ -124,7 +131,11 @@ export default async function PlayerAwardsAdminPage() {
                               {nameById.get(row.voter_player_id) ?? "Unknown player"}
                             </td>
                             <td className="py-2 pr-4" style={{ color: "var(--color-text-bright)" }}>
-                              {row.nominee_player_id ? nameById.get(row.nominee_player_id) ?? "Unknown player" : row.quote_text}
+                              {row.nominee_player_id
+                                ? nameById.get(row.nominee_player_id) ?? "Unknown player"
+                                : row.nominee_video_id
+                                  ? category.renders?.find((r) => r.youtubeId === row.nominee_video_id)?.title ?? "Unknown video"
+                                  : row.quote_text}
                             </td>
                             <td className="py-2 pr-4 max-w-xs" style={{ color: "var(--color-text-dim)" }}>
                               {row.comment ?? "—"}

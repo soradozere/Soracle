@@ -6,7 +6,7 @@ import { AWARD_CATEGORIES, categorySlug, CategoryIcon } from "./award-categories
 
 export const metadata: Metadata = {
   title: "Player Awards 2026 — JK2 Capture the Flag",
-  description: "Vote for who defined the 2026 season across twelve categories. Voting closes 27 November.",
+  description: "Vote for who defined the 2026 season across thirteen categories. Voting closes 27 November.",
 }
 
 const VOTING_CLOSES = "27 November 2026"
@@ -28,7 +28,7 @@ export default function PlayerAwards2026Page() {
       </div>
 
       <p className="text-[#c5c6c7] max-w-xl mx-auto leading-relaxed text-center mb-10">
-        Players vote for players — twelve categories covering the whole season, decided by the people who were
+        Players vote for players — thirteen categories covering the whole season, decided by the people who were
         actually out there.
       </p>
 

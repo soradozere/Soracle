@@ -1,6 +1,11 @@
 // Shared between the awards hub (the category grid) and each category's vote
 // sub-page, so the two can't drift out of sync on title/slug/icon.
 
+export interface RenderNominee {
+  title: string
+  youtubeId: string
+}
+
 export interface AwardCategory {
   title: string
   blurb?: string
@@ -9,9 +14,12 @@ export interface AwardCategory {
   icon: string
   color: string
   // "player" votes pick a name off the roster. "quote" is open but freeform --
-  // there's no roster to search, so the voter types the quote itself. "closed"
-  // categories (a clip, a render) have no vote mechanism yet.
-  kind: "player" | "quote" | "closed"
+  // there's no roster to search, so the voter types the quote itself. "render"
+  // picks one of a fixed list of nominated videos (see `renders` below).
+  // "closed" categories have no vote mechanism yet.
+  kind: "player" | "quote" | "render" | "closed"
+  // Only set (and only read) when kind is "render".
+  renders?: RenderNominee[]
 }
 
 export const AWARD_CATEGORIES: AwardCategory[] = [
@@ -24,19 +32,24 @@ export const AWARD_CATEGORIES: AwardCategory[] = [
   { title: "Most fearsome opponent", icon: "/badges/top-kd.svg", color: "#ff4757", kind: "player" },
   { title: "Best teammate", icon: "/badges/star.svg", color: "#ffd700", kind: "player" },
   { title: "Most improved", icon: "/achievements/new-jedi-order.svg", color: "#66fcf1", kind: "player" },
-  {
-    title: "Best highlight",
-    blurb: "The craziest clip of 2026",
-    icon: "/achievements/rogue-one.svg",
-    color: "#f39c12",
-    kind: "closed",
-  },
+  { title: "Friendliest player", icon: "/achievements/new-republic.svg", color: "#f39c12", kind: "player" },
+  { title: "Most toxic player", icon: "/achievements/black-sun.svg", color: "#a4de02", kind: "player" },
   {
     title: "Render of the year",
-    blurb: "Best cinematic to come out of the community.",
+    blurb: "Best cinematic to come out of the community. Watch them, then vote for your favourite.",
     icon: "/badges/tbd.svg",
     color: "#a78bfa",
-    kind: "closed",
+    kind: "render",
+    renders: [
+      { title: "Original: Some Fun 3", youtubeId: "lZwPDwlu77g" },
+      { title: "Jin: Lost Soul", youtubeId: "sIriS81f5S0" },
+      { title: "Bizzle by Yuki", youtubeId: "mSa0hACSycQ" },
+      { title: "Ultra: 言わぬが花", youtubeId: "sokIkWkfYZ8" },
+      { title: "Twin by Matt", youtubeId: "rJdo2qdWEqY" },
+      { title: "Interlude: Owned's type of deal", youtubeId: "x_vU9oJXIkA" },
+      { title: "Jin: R2D2 by Yuki", youtubeId: "TYwxilqlZz4" },
+      { title: "Cooky by Yuki", youtubeId: "a7QlPzI0rqo" },
+    ],
   },
   {
     title: "Quote of the year",

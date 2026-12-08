@@ -7,8 +7,10 @@ import { AWARD_CATEGORIES, categorySlug, CategoryIcon } from "../../award-catego
 import { fetchPlayersFromDB } from "@/lib/fetch-players-db"
 import { verifySessionValue, PLAYER_SESSION_COOKIE } from "@/lib/player-auth"
 import { createServiceClient } from "@/lib/supabase/admin"
+import { cn } from "@/lib/utils"
 import { PlayerVoteForm } from "./player-vote-form"
 import { QuoteVoteForm } from "./quote-vote-form"
+import { RenderVoteForm } from "./render-vote-form"
 
 interface Props {
   params: Promise<{ category: string }>
@@ -54,24 +56,26 @@ export default async function VoteCategoryPage({ params }: Props) {
   // so "my vote here" is a single lookup.
   let existingNomineeId: string | null = null
   let existingQuote: string | null = null
+  let existingVideoId: string | null = null
   let existingComment: string | null = null
   if (signedIn && category.kind !== "closed") {
     const supabase = createServiceClient()
     const { data } = await supabase
       .from("award_votes_2026")
-      .select("nominee_player_id, quote_text, comment")
+      .select("nominee_player_id, quote_text, nominee_video_id, comment")
       .eq("voter_player_id", playerId)
       .eq("category", slug)
       .maybeSingle()
     if (data) {
       existingNomineeId = data.nominee_player_id
       existingQuote = data.quote_text
+      existingVideoId = data.nominee_video_id
       existingComment = data.comment
     }
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl relative z-10">
+    <div className={cn("container mx-auto px-4 py-8 relative z-10", category.kind === "render" ? "max-w-4xl" : "max-w-2xl")}>
       <Link
         href="/player-awards-2026"
         className="inline-flex items-center gap-1 text-sm text-[#8892a0] hover:text-[#66fcf1] mb-8"
@@ -108,6 +112,13 @@ export default async function VoteCategoryPage({ params }: Props) {
         </div>
       ) : category.kind === "player" ? (
         <PlayerVoteForm category={slug} players={players} initialSelectedId={existingNomineeId} initialComment={existingComment ?? ""} />
+      ) : category.kind === "render" ? (
+        <RenderVoteForm
+          category={slug}
+          renders={category.renders ?? []}
+          initialSelectedId={existingVideoId}
+          initialComment={existingComment ?? ""}
+        />
       ) : (
         <QuoteVoteForm initialQuote={existingQuote ?? ""} initialComment={existingComment ?? ""} />
       )}
