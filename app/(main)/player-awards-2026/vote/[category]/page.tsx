@@ -3,7 +3,7 @@ import Link from "next/link"
 import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import { ChevronLeft, LogIn } from "lucide-react"
-import { AWARD_CATEGORIES, categorySlug, CategoryIcon } from "../../award-categories"
+import { AWARD_CATEGORIES, categorySlug, CategoryIcon, VOTING_OPEN } from "../../award-categories"
 import { fetchPlayersFromDB } from "@/lib/fetch-players-db"
 import { verifySessionValue, PLAYER_SESSION_COOKIE } from "@/lib/player-auth"
 import { createServiceClient } from "@/lib/supabase/admin"
@@ -47,7 +47,7 @@ export default async function VoteCategoryPage({ params }: Props) {
   // right now, and someone who sat the season out can still be this year's
   // best teammate.
   const players =
-    category.kind === "player" && signedIn
+    category.kind === "player" && signedIn && VOTING_OPEN
       ? (await fetchPlayersFromDB()).map((p) => ({ id: p.id, name: p.name }))
       : []
 
@@ -58,7 +58,7 @@ export default async function VoteCategoryPage({ params }: Props) {
   let existingQuote: string | null = null
   let existingVideoId: string | null = null
   let existingComment: string | null = null
-  if (signedIn && category.kind !== "closed") {
+  if (signedIn && category.kind !== "closed" && VOTING_OPEN) {
     const supabase = createServiceClient()
     const { data } = await supabase
       .from("award_votes_2026")
@@ -98,6 +98,10 @@ export default async function VoteCategoryPage({ params }: Props) {
       {category.kind === "closed" ? (
         <div className="bg-[#1f2833]/40 border border-dashed border-[#3d4855] rounded-lg p-10 text-center text-[#8892a0]">
           Voting for this category opens soon.
+        </div>
+      ) : !VOTING_OPEN ? (
+        <div className="bg-[#1f2833]/40 border border-dashed border-[#3d4855] rounded-lg p-10 text-center text-[#8892a0]">
+          Voting has closed. Thanks to everyone who took part — results are coming soon.
         </div>
       ) : !signedIn ? (
         <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-10 flex flex-col items-center gap-4 text-center">
