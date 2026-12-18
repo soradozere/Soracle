@@ -1,12 +1,14 @@
 import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
-import { BarChart3, LogIn, ChevronRight } from "lucide-react"
-import { AWARD_CATEGORIES, categorySlug, CategoryIcon } from "./award-categories"
+import { BarChart3, LogIn, CheckCircle2, ChevronRight } from "lucide-react"
+import { AWARD_CATEGORIES, categorySlug, CategoryIcon, VOTING_OPEN } from "./award-categories"
 
 export const metadata: Metadata = {
   title: "Player Awards 2026 — JK2 Capture the Flag",
-  description: "Vote for who defined the 2026 season across thirteen categories. Voting closes 27 November.",
+  description: VOTING_OPEN
+    ? "Vote for who defined the 2026 season across thirteen categories. Voting closes 27 November."
+    : "Voting for the 2026 season's awards has closed. Results coming soon.",
 }
 
 const VOTING_CLOSES = "27 November 2026"
@@ -33,20 +35,30 @@ export default function PlayerAwards2026Page() {
       </p>
 
       {/* Key facts */}
-      <div className="grid gap-4 sm:grid-cols-2 mb-10">
-        <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-5 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8892a0] mb-1">Voting closes</p>
-          <p className="text-lg font-bold text-white">{VOTING_CLOSES}</p>
+      {VOTING_OPEN ? (
+        <div className="grid gap-4 sm:grid-cols-2 mb-10">
+          <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-5 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8892a0] mb-1">Voting closes</p>
+            <p className="text-lg font-bold text-white">{VOTING_CLOSES}</p>
+          </div>
+          <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-5 text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8892a0] mb-1">To vote</p>
+            <p className="text-lg font-bold text-white flex items-center justify-center gap-1.5">
+              <LogIn className="h-4 w-4 text-[#66fcf1]" aria-hidden />
+              Log in to your account
+            </p>
+            <p className="text-xs text-[#8892a0] mt-1">Logging in prevents double votes.</p>
+          </div>
         </div>
-        <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-5 text-center">
-          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8892a0] mb-1">To vote</p>
+      ) : (
+        <div className="bg-[#1f2833]/40 border border-[#3d4855] rounded-lg p-5 text-center mb-10">
           <p className="text-lg font-bold text-white flex items-center justify-center gap-1.5">
-            <LogIn className="h-4 w-4 text-[#66fcf1]" aria-hidden />
-            Log in to your account
+            <CheckCircle2 className="h-4 w-4 text-[#66fcf1]" aria-hidden />
+            Voting is closed
           </p>
-          <p className="text-xs text-[#8892a0] mt-1">Logging in prevents double votes.</p>
+          <p className="text-xs text-[#8892a0] mt-1">Thanks to everyone who took part — results are coming soon.</p>
         </div>
-      </div>
+      )}
 
       <p className="text-center text-sm text-[#c5c6c7] font-bold mb-10">
         Deciding who to vote for? Check the{" "}

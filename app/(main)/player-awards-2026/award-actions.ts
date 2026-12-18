@@ -3,7 +3,7 @@
 import { cookies } from "next/headers"
 import { verifySessionValue, PLAYER_SESSION_COOKIE } from "@/lib/player-auth"
 import { createServiceClient } from "@/lib/supabase/admin"
-import { AWARD_CATEGORIES, categorySlug } from "./award-categories"
+import { AWARD_CATEGORIES, categorySlug, VOTING_OPEN } from "./award-categories"
 
 const QUOTE_CATEGORY = categorySlug("Quote of the year")
 const QUOTE_MAX_LENGTH = 500
@@ -17,6 +17,7 @@ type ActionResult = { success: true } | { success: false; error: string }
 // and goes through the service-role client. A client can submit a category
 // and a pick; it can never submit who it's voting as.
 async function requireVoter(): Promise<{ ok: true; playerId: string } | { ok: false; error: string }> {
+  if (!VOTING_OPEN) return { ok: false, error: "Voting has closed." }
   const cookieStore = await cookies()
   const playerId = verifySessionValue(cookieStore.get(PLAYER_SESSION_COOKIE)?.value)
   if (!playerId) return { ok: false, error: "You need to be logged in to vote." }

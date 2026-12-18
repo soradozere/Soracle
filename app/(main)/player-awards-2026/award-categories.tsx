@@ -1,6 +1,12 @@
 // Shared between the awards hub (the category grid) and each category's vote
 // sub-page, so the two can't drift out of sync on title/slug/icon.
 
+// Flipped off once voting closed (past the 27 Nov 2026 deadline on the hub
+// page). Gates both the vote pages (vote/[category]/page.tsx) and the write
+// path (award-actions.ts' requireVoter) -- a signed-in player can no longer
+// submit or change a vote once this is false, regardless of category kind.
+export const VOTING_OPEN = false
+
 export interface RenderNominee {
   title: string
   youtubeId: string
