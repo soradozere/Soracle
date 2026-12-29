@@ -36,6 +36,10 @@ const nextConfig = {
     unoptimized: true,
   },
   allowedDevOrigins: lanOrigins(),
+  // Keeps the 2026 award results off preview deployments until they are merged.
+  env: {
+    NEXT_PUBLIC_AWARDS_LIVE: process.env.VERCEL_ENV === "preview" ? "0" : "1",
+  },
   experimental: {
     serverActions: {
       // logMatchWithStats/approvePendingMatch/createPendingFromUpload all send the
