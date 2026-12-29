@@ -1792,8 +1792,7 @@ export function PlayerProfile({ player, allPlayers, isAdmin = false, isOwner = f
           {/* ---- Achievements + titles: two views of the same thing, so one
                panel. Career numbers moved up into OVERVIEW. ---- */}
           <SectionCard title="ACHIEVEMENTS & TITLES">
-            <AchievementsStrip achievements={data.achievements} />
-            <AwardMedals playerName={player.name} />
+            <AchievementsStrip achievements={data.achievements} lead={<AwardMedals playerName={player.name} />} />
             <div className="mt-5 pt-5 border-t border-[#3d4855]">
               <TitleProgression
                 seasonName={season?.name ?? null}

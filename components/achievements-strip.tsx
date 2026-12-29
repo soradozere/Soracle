@@ -43,7 +43,8 @@ function StripCrest({ a }: { a: AchievementView }) {
   )
 }
 
-export function AchievementsStrip({ achievements }: { achievements: AchievementView[] }) {
+// `lead` sits at the front of the strip and is left out of the earned count.
+export function AchievementsStrip({ achievements, lead }: { achievements: AchievementView[]; lead?: React.ReactNode }) {
   if (!achievements.length) return null
   const earned = achievements.filter((a) => a.earned).length
 
@@ -57,6 +58,7 @@ export function AchievementsStrip({ achievements }: { achievements: AchievementV
         </span>
       </div>
       <div className="ach-strip">
+        {lead}
         {achievements.map((a) => (
           <StripCrest key={a.id} a={a} />
         ))}

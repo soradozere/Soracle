@@ -34,42 +34,41 @@ export function AwardBadges({ playerName }: { playerName: string }) {
   )
 }
 
+// Tiles for the front of the achievements strip, sized to match a crest.
 export function AwardMedals({ playerName }: { playerName: string }) {
   const awards = awardsFor(playerName)
   if (!awards.length) return null
 
   return (
-    <div className="mt-5 pt-5 border-t border-[#3d4855]">
-      <span className="text-[10px] uppercase tracking-wider text-[#8892a0] font-bold">2026 Awards</span>
-      <div className="flex flex-wrap gap-4 mt-3">
-        {awards.map((a) => (
-          <div key={a.title} className="w-32 flex flex-col items-center gap-2 text-center">
-            <div className="relative w-24 h-32">
-              <div
-                className="absolute left-[22px] top-0 w-[52px] h-14"
-                style={{
-                  background: `linear-gradient(90deg, ${a.color} 0 30%, #e8ecf2 30% 70%, ${a.color} 70%)`,
-                  clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)",
-                }}
-              />
-              <div
-                className="absolute left-1 top-10 w-[88px] h-[88px] rounded-full flex items-center justify-center"
-                style={{
-                  border: `5px double ${a.color}`,
-                  background: "radial-gradient(circle at 35% 25%, #2a3441, #0a0e14)",
-                  boxShadow: `0 0 16px ${a.color}66`,
-                }}
-              >
-                <CategoryIcon icon={a.icon} color={a.color} className="w-12 h-12" />
-              </div>
+    <>
+      {awards.map((a) => (
+        <div key={a.title} className="shrink-0 snap-start w-[150px] h-[176px] flex flex-col items-center text-center">
+          <div className="relative w-24 h-32 shrink-0">
+            <div
+              className="absolute left-[22px] top-0 w-[52px] h-14"
+              style={{
+                background: `linear-gradient(90deg, ${a.color} 0 30%, #e8ecf2 30% 70%, ${a.color} 70%)`,
+                clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%)",
+              }}
+            />
+            <div
+              className="absolute left-1 top-10 w-[88px] h-[88px] rounded-full flex items-center justify-center"
+              style={{
+                border: `5px double ${a.color}`,
+                background: "radial-gradient(circle at 35% 25%, #2a3441, #0a0e14)",
+                boxShadow: `0 0 16px ${a.color}66`,
+              }}
+            >
+              <CategoryIcon icon={a.icon} color={a.color} className="w-12 h-12" />
             </div>
-            <span className="text-[11px] font-bold uppercase leading-tight text-white">{a.title}</span>
-            <span className="text-[10px] font-mono font-bold tracking-[0.2em]" style={{ color: a.color }}>
-              2026
-            </span>
           </div>
-        ))}
-      </div>
-    </div>
+          <span className="mt-1.5 text-[11px] font-bold uppercase leading-tight text-white">{a.title}</span>
+          <span className="mt-1 text-[10px] font-mono font-bold tracking-[0.2em]" style={{ color: a.color }}>
+            2026
+          </span>
+        </div>
+      ))}
+      <div aria-hidden className="shrink-0 self-stretch w-px bg-[#3d4855]" />
+    </>
   )
 }
