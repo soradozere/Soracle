@@ -34,6 +34,13 @@ export function AwardBadges({ playerName }: { playerName: string }) {
   )
 }
 
+// A band of light crosses each disc in turn. Hidden when motion is reduced.
+const GLINT_CSS = `
+.award-glint{position:absolute;top:-30%;left:50%;width:14px;height:160%;margin-left:-7px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);pointer-events:none;transform:translateX(-70px) rotate(25deg);animation:awardGlint 4s ease-in-out infinite}
+@keyframes awardGlint{0%,60%{transform:translateX(-70px) rotate(25deg)}85%,100%{transform:translateX(70px) rotate(25deg)}}
+@media (prefers-reduced-motion:reduce){.award-glint{display:none}}
+`
+
 // Tiles for the front of the achievements strip, sized to match a crest.
 export function AwardMedals({ playerName }: { playerName: string }) {
   const awards = awardsFor(playerName)
@@ -41,7 +48,8 @@ export function AwardMedals({ playerName }: { playerName: string }) {
 
   return (
     <>
-      {awards.map((a) => (
+      <style>{GLINT_CSS}</style>
+      {awards.map((a, i) => (
         <div key={a.title} className="shrink-0 snap-start w-[150px] h-[176px] flex flex-col items-center text-center">
           <div className="relative w-24 h-32 shrink-0">
             <div
@@ -52,7 +60,7 @@ export function AwardMedals({ playerName }: { playerName: string }) {
               }}
             />
             <div
-              className="absolute left-1 top-10 w-[88px] h-[88px] rounded-full flex items-center justify-center"
+              className="absolute left-1 top-10 w-[88px] h-[88px] rounded-full overflow-hidden flex items-center justify-center"
               style={{
                 border: `5px double ${a.color}`,
                 background: "radial-gradient(circle at 35% 25%, #2a3441, #0a0e14)",
@@ -60,6 +68,7 @@ export function AwardMedals({ playerName }: { playerName: string }) {
               }}
             >
               <CategoryIcon icon={a.icon} color={a.color} className="w-12 h-12" />
+              <span aria-hidden className="award-glint" style={{ animationDelay: `${i * 0.35}s` }} />
             </div>
           </div>
           <span className="mt-1.5 text-[11px] font-bold uppercase leading-tight text-white">{a.title}</span>
