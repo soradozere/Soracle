@@ -1,0 +1,56 @@
+{
+  "matches": 507,
+  "players": 83,
+  "leaders": [
+    {
+      "label": "Captures",
+      "name": "Interlude",
+      "value": "534"
+    },
+    {
+      "label": "Returns",
+      "name": "cheese",
+      "value": "4,215"
+    },
+    {
+      "label": "Kills",
+      "name": "Interlude",
+      "value": "21,910"
+    },
+    {
+      "label": "Assists",
+      "name": "cheese",
+      "value": "576"
+    },
+    {
+      "label": "Base cleans",
+      "name": "Interlude",
+      "value": "9,358"
+    },
+    {
+      "label": "Flag time",
+      "name": "Interlude",
+      "value": "60.3h"
+    },
+    {
+      "label": "DFA kills",
+      "name": "Interlude",
+      "value": "7,407"
+    },
+    {
+      "label": "Most matches",
+      "name": "Interlude",
+      "value": "415"
+    },
+    {
+      "label": "Win rate (50+ matches)",
+      "name": "bizzle",
+      "value": "62%"
+    },
+    {
+      "label": "Longest win streak",
+      "name": "xan",
+      "value": "15"
+    }
+  ]
+}

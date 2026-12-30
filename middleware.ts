@@ -9,5 +9,5 @@ export async function middleware(request: NextRequest) {
 // alongside the image formats: they're static public files, so running the
 // Supabase session refresh on every model fetch is pure overhead.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|glb|gltf|bin)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|glb|gltf|bin|mp4)$).*)"],
 }

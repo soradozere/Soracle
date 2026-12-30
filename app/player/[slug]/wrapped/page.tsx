@@ -90,6 +90,9 @@ export default async function WrappedPage({ params }: { params: Promise<{ slug: 
         <ArrowLeft className="h-4 w-4" />
         Back to profile
       </Link>
+      <Link href="/wrapped" className="shrink-0 text-sm text-[#66fcf1] hover:underline">
+        Watch the community Wrapped
+      </Link>
 
       <Card eyebrow="Jedi Outcast CTF">
         <h1 className="break-words text-center text-4xl font-extrabold text-white [text-shadow:0_0_20px_#66fcf180]" style={display}>
