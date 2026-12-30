@@ -48,6 +48,17 @@ const nextConfig = {
       bodySizeLimit: "10mb",
     },
   },
+  async redirects() {
+    return [
+      // Temporary link to the awards ceremony .pk3 on R2 -- no page of its own,
+      // just a short URL to hand out. Remove once it's no longer needed.
+      {
+        source: "/awards",
+        destination: "https://pub-76bff0ef02794a5d95b7e2a8b8660f61.r2.dev/maps/jk2_awards2026_final_loud.pk3",
+        permanent: false,
+      },
+    ]
+  },
 }
 
 /**
