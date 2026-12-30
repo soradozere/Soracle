@@ -114,33 +114,6 @@ for (const p of people.values()) {
   }
 }
 
-// Community bests, served to the Discord bot's =2026 command.
-const leader = (label, key, fmt = (v) => v.toLocaleString("en-GB")) => {
-  const p = [...data.players].sort((a, b) => (b.total[key] ?? 0) - (a.total[key] ?? 0))[0]
-  return { label, name: p.name, value: fmt(p.total[key] ?? 0) }
-}
-const all = [...people.values()]
-const present = [...all].sort((a, b) => b.played - a.played)[0]
-const winner = all.filter((p) => p.played >= 50).sort((a, b) => b.wins / b.played - a.wins / a.played)[0]
-const streaker = [...all].sort((a, b) => b.streak - a.streak)[0]
-const highlights = {
-  matches: matches.length,
-  players: all.length,
-  leaders: [
-    leader("Captures", "captures"),
-    leader("Returns", "returns"),
-    leader("Kills", "kills"),
-    leader("Assists", "assists"),
-    leader("Base cleans", "base_cleaner"),
-    leader("Flag time", "flag_hold_ms", (v) => `${(v / 3.6e6).toFixed(1)}h`),
-    leader("DFA kills", "dfa_kills"),
-    { label: "Most matches", name: present.name, value: String(present.played) },
-    { label: "Win rate (50+ matches)", name: winner.name, value: `${Math.round((100 * winner.wins) / winner.played)}%` },
-    { label: "Longest win streak", name: streaker.name, value: String(streaker.streak) },
-  ],
-}
-
-writeFileSync("lib/wrapped-2026-highlights.json", JSON.stringify(highlights, null, 2) + "\n")
 writeFileSync("lib/wrapped-2026.json", JSON.stringify(out) + "\n")
 // The profile page only needs to know who has one, not the whole file.
 writeFileSync("lib/wrapped-2026-players.json", JSON.stringify(Object.keys(out).sort()) + "\n")
