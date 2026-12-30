@@ -34,6 +34,7 @@ import {
 } from "@/lib/prop-assets"
 import { IDLE_ANIMATIONS, ACTION_ANIMATIONS } from "@/lib/animations"
 import { BADGE_META } from "@/lib/badge-meta"
+import wrappedPlayers from "@/lib/wrapped-2026-players.json"
 import { BadgeIcon } from "@/components/badge-icon"
 import { AchievementsStrip } from "@/components/achievements-strip"
 import { TitleProgression } from "@/components/title-progression"
@@ -1577,6 +1578,14 @@ export function PlayerProfile({ player, allPlayers, isAdmin = false, isOwner = f
                   <Pencil className="w-3.5 h-3.5" />
                   Edit
                 </button>
+              )}
+              {wrappedPlayers.includes(player.name.trim().toLowerCase().replace(/\s+/g, "-")) && (
+                <Link
+                  href={`/player/${playerSlug(player.name)}/wrapped`}
+                  className="text-xs font-bold text-[var(--pa,#66fcf1)] border border-[var(--pa50,#66fcf180)] rounded px-2 py-1 hover:bg-[var(--pa,#66fcf1)] hover:text-[#0b0c10] transition-colors whitespace-nowrap"
+                >
+                  2026 Wrapped
+                </Link>
               )}
             </div>
 
