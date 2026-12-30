@@ -54,7 +54,7 @@ const display = { fontFamily: "var(--font-orbitron)" }
 
 function Card({ eyebrow, title, children }: { eyebrow: string; title?: string; children: React.ReactNode }) {
   return (
-    <section className="snap-center flex aspect-[9/16] w-full max-w-[400px] flex-col justify-center gap-3 overflow-hidden rounded-2xl border border-[#3d4855] bg-[#0b0c10] px-6 py-8">
+    <section className="flex shrink-0 snap-center aspect-[9/16] w-full max-w-[400px] flex-col justify-center gap-3 overflow-hidden rounded-2xl border border-[#3d4855] bg-[#0b0c10] px-6 py-8">
       <p className="text-center text-xs font-bold uppercase tracking-[0.3em] text-[#66fcf1]">— {eyebrow} —</p>
       {title && (
         <h2 className="mb-2 text-center text-2xl font-extrabold text-white [text-shadow:0_0_16px_#66fcf180]" style={display}>
