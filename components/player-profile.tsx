@@ -37,6 +37,7 @@ import { BADGE_META } from "@/lib/badge-meta"
 import wrappedPlayers from "@/lib/wrapped-2026-players.json"
 import { BadgeIcon } from "@/components/badge-icon"
 import { AchievementsStrip } from "@/components/achievements-strip"
+import { AwardBadges, AwardMedals, hasAwards } from "@/components/profile-awards"
 import { TitleProgression } from "@/components/title-progression"
 import {
   SCORE_LADDER,
@@ -1636,11 +1637,12 @@ export function PlayerProfile({ player, allPlayers, isAdmin = false, isOwner = f
         </div>
 
         {/* ---- Awards ---- */}
-        {data && data.badges.length > 0 && (
+        {data && (data.badges.length > 0 || hasAwards(player.name)) && (
           <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-[#3d4855]">
             {data.badges.map((badge) => (
               <BadgeChip key={badge.id} badge={badge} />
             ))}
+            <AwardBadges playerName={player.name} />
           </div>
         )}
       </div>
@@ -1799,7 +1801,7 @@ export function PlayerProfile({ player, allPlayers, isAdmin = false, isOwner = f
           {/* ---- Achievements + titles: two views of the same thing, so one
                panel. Career numbers moved up into OVERVIEW. ---- */}
           <SectionCard title="ACHIEVEMENTS & TITLES">
-            <AchievementsStrip achievements={data.achievements} />
+            <AchievementsStrip achievements={data.achievements} lead={<AwardMedals playerName={player.name} />} />
             <div className="mt-5 pt-5 border-t border-[#3d4855]">
               <TitleProgression
                 seasonName={season?.name ?? null}
