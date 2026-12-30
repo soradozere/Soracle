@@ -1582,7 +1582,7 @@ export function PlayerProfile({ player, allPlayers, isAdmin = false, isOwner = f
               {wrappedPlayers.includes(player.name.trim().toLowerCase().replace(/\s+/g, "-")) && (
                 <Link
                   href={`/player/${playerSlug(player.name)}/wrapped`}
-                  className="text-xs font-bold text-[var(--pa,#66fcf1)] border border-[var(--pa50,#66fcf180)] rounded px-2 py-1 hover:bg-[var(--pa,#66fcf1)] hover:text-[#0b0c10] transition-colors whitespace-nowrap"
+                  className="text-xs font-bold text-[var(--pa,#66fcf1)] border border-[var(--pa50,#66fcf180)] rounded px-2 py-1 hover:opacity-70 transition-opacity whitespace-nowrap"
                 >
                   2026 Wrapped
                 </Link>
