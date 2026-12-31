@@ -13,6 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { RankMedal } from "@/components/reports-tab"
+import { loadLeaderboardHistory } from "@/lib/leaderboard-history"
 
 // The ELO board. Public since the leaderboard reorganisation; only its rank
 // suggestions stay admin-only. ELO is a running rating, replayed in chronological order
@@ -129,7 +130,7 @@ export function EloLeaderboard({ year, month, isAdmin = false, scope: scopeProp 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const computeElo = async () => {
+  const computeElo = async ({ fresh }: { fresh?: boolean } = {}) => {
     setLoading(true)
     setError(null)
 
@@ -138,17 +139,7 @@ export function EloLeaderboard({ year, month, isAdmin = false, scope: scopeProp 
       // Served from the same cached history the achievements/homepage pages share
       // (lib/achievements-server.ts) instead of querying Postgres directly from the
       // browser on every mount and month change.
-      const res = await fetch("/api/leaderboard-history")
-      if (!res.ok) {
-        setError(`Failed to load match history (${res.status})`)
-        setLoading(false)
-        return
-      }
-      const { matches, players, stats } = (await res.json()) as {
-        matches: Match[]
-        players: { id: string; name: string; tier_value: number }[]
-        stats: { player_id: string; match_id: string; kills: number; deaths: number }[]
-      }
+      const { matches, players, stats } = await loadLeaderboardHistory({ fresh })
 
       const playerTierMap = new Map<string, number>()
       const playerIdToName = new Map<string, string>()
@@ -391,7 +382,7 @@ export function EloLeaderboard({ year, month, isAdmin = false, scope: scopeProp 
     return (
       <div className="p-6 text-center">
         <p className="text-red-400 mb-4">Error: {error}</p>
-        <Button onClick={computeElo} variant="outline" size="sm">
+        <Button onClick={() => computeElo({ fresh: true })} variant="outline" size="sm">
           <RefreshCw className="w-4 h-4 mr-2" />
           Retry
         </Button>
@@ -525,7 +516,7 @@ export function EloLeaderboard({ year, month, isAdmin = false, scope: scopeProp 
               </div>
             </DialogContent>
           </Dialog>
-          <Button onClick={computeElo} variant="outline" size="sm">
+          <Button onClick={() => computeElo({ fresh: true })} variant="outline" size="sm">
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
           </Button>

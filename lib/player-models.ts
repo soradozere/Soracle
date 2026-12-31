@@ -8,11 +8,12 @@
 //
 // Converted with docs/jk2-model-conversion.md. The .glb files are NOT in this
 // repo: they're Raven/Activision assets and this repo is public, so they live in
-// a private Supabase Storage bucket instead (see MODEL_BUCKET below).
+// a private Cloudflare R2 bucket instead (see lib/r2-models.ts).
 
 import { MODEL_SKINS } from "@/lib/model-skins"
 import { findAchievementDef } from "@/lib/achievement-meta"
 
+/** The old Supabase bucket, still used by any environment without the R2 keys. */
 export const MODEL_BUCKET = "models"
 
 /**
@@ -329,6 +330,20 @@ export const PLAYER_MODELS: PlayerModel[] = [
     label: "Rodian",
     file: "rodian.glb",
     skins: skinsFor("rodian"),
+  },
+  // First model with its own skeleton/animation set rather than the shared
+  // _humanoid one, so it went through the full Blender pipeline (docs
+  // §1–6) instead of glm-graft.mjs. Several of its JK2 shader effects —
+  // an additive rim-glow pass over the whole body, flaming horns, a
+  // team-only energy arc — have no equivalent in glm-graft.mjs's shader
+  // analysis, so they're approximated as static (non-animated) emissive
+  // glow baked in at convert time; see conversion notes.
+  {
+    id: "dragongirl",
+    label: "Dragon Girl",
+    file: "dragongirl.glb",
+    skins: skinsFor("dragongirl"),
+    custom: true,
   },
 ]
 

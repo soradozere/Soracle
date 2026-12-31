@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 /**
- * Uploads converted JK2 assets to the private Supabase Storage bucket.
+ * Uploads converted JK2 assets to the private jk2models R2 bucket.
  *
  * The .glb files and saber textures are Raven/Activision material and this repo
  * is public, so they're gitignored and live in storage instead — see
- * lib/player-models.ts for why that list is a whitelist and not a path.
+ * lib/player-models.ts for why that list is a whitelist and not a path, and
+ * lib/r2-models.ts for why this is its own bucket with its own credentials
+ * rather than folding into lib/r2.ts or lib/r2-renders.ts.
  *
- * Reads credentials from .env.local. The service-role key is required (the anon
- * key can't write to a private bucket) and never leaves this script.
+ * Reads credentials from .env.local: R2_ACCOUNT_ID plus the bucket-scoped
+ * R2_MODELS_ACCESS_KEY_ID / R2_MODELS_SECRET_ACCESS_KEY (not the jk2demos or
+ * jk2renders tokens — a leaked models credential should only ever reach this
+ * bucket).
  *
  * Usage:
  *   node scripts/upload-model-assets.mjs                # everything below
@@ -16,9 +20,15 @@
 
 import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { resolve, extname, join } from "node:path"
-import { createClient } from "@supabase/supabase-js"
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3"
 
-const BUCKET = "models"
+const BUCKET = "jk2models"
+
+// Mirrors MODEL_URL_TTL_SECONDS in lib/player-models.ts: the signed URL a
+// browser gets is only ever valid this long, so there's no reason for the
+// object itself to advertise a longer cache lifetime than the link that
+// points at it.
+const OBJECT_CACHE_CONTROL = "private, max-age=3600"
 
 /**
  * Every skin texture under a directory, as paths relative to it.
@@ -75,6 +85,7 @@ const ASSETS = [
   ["batman-beyond.glb", "public/models/batman-beyond.glb"],
   // Stock JK2, converted later than the rest of the base roster above.
   ["rodian.glb", "public/models/rodian.glb"],
+  ["dragongirl.glb", "public/models/dragongirl.glb"],
   ["saber-hilt.glb", "public/models/saber-hilt.glb"],
   ...["blue", "green", "red", "purple", "orange", "yellow"].flatMap((colour) => [
     [`saber/${colour}_line.jpg`, `public/models/saber/${colour}_line.jpg`],
@@ -135,35 +146,22 @@ function loadEnv() {
 
 async function main() {
   const env = loadEnv()
-  const url = env.NEXT_PUBLIC_SUPABASE_URL
-  const key = env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set")
+  const accountId = env.R2_ACCOUNT_ID
+  const accessKeyId = env.R2_MODELS_ACCESS_KEY_ID
+  const secretAccessKey = env.R2_MODELS_SECRET_ACCESS_KEY
+  if (!accountId || !accessKeyId || !secretAccessKey) {
+    throw new Error("R2_ACCOUNT_ID, R2_MODELS_ACCESS_KEY_ID and R2_MODELS_SECRET_ACCESS_KEY must be set")
+  }
 
   const only = process.argv.slice(2)
   const wanted = only.length > 0 ? ASSETS.filter(([name]) => only.includes(name)) : ASSETS
   if (wanted.length === 0) throw new Error(`nothing matched: ${only.join(", ")}`)
 
-  const supabase = createClient(url, key, { auth: { persistSession: false } })
-
-  // The bucket only accepts types on its allowlist, which is what stops it
-  // becoming general-purpose file storage. Widen it to cover what we're about
-  // to send rather than leaving the list to drift out of step with ASSETS —
-  // and only ever by adding, so the restriction stays meaningful.
-  const needed = [...new Set(wanted.map(([, local]) => CONTENT_TYPES[extname(local)]).filter(Boolean))]
-  const { data: bucket } = await supabase.storage.getBucket(BUCKET)
-  // getBucket answers in snake_case while updateBucket expects camelCase. Read
-  // the wrong one and `allowed` comes back empty, so the "append" below turns
-  // into a replace and silently drops whatever the bucket already permitted.
-  const allowed = bucket?.allowed_mime_types ?? bucket?.allowedMimeTypes ?? []
-  const missing = needed.filter((type) => !allowed.includes(type))
-
-  if (missing.length > 0) {
-    const { error } = await supabase.storage.updateBucket(BUCKET, {
-      allowedMimeTypes: [...allowed, ...missing],
-    })
-    if (error) throw new Error(`couldn't allow ${missing.join(", ")}: ${error.message}`)
-    console.log(`allowed additional types: ${missing.join(", ")}\n`)
-  }
+  const client = new S3Client({
+    region: "auto",
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId, secretAccessKey },
+  })
 
   let uploaded = 0
   for (const [name, local] of wanted) {
@@ -174,14 +172,21 @@ async function main() {
     }
 
     const body = readFileSync(path)
-    const { error } = await supabase.storage.from(BUCKET).upload(name, body, {
-      contentType: CONTENT_TYPES[extname(path)] ?? "application/octet-stream",
-      // These are replacements for assets already in use, not new objects.
-      upsert: true,
-    })
-
-    if (error) {
-      console.error(`  FAIL  ${name.padEnd(24)} ${error.message}`)
+    try {
+      // A PUT to an existing key overwrites it — these are replacements for
+      // assets already in use as often as they're new objects, and S3-style
+      // PUT doesn't need an upsert flag the way Supabase's .upload() did.
+      await client.send(
+        new PutObjectCommand({
+          Bucket: BUCKET,
+          Key: name,
+          Body: body,
+          ContentType: CONTENT_TYPES[extname(path)] ?? "application/octet-stream",
+          CacheControl: OBJECT_CACHE_CONTROL,
+        }),
+      )
+    } catch (err) {
+      console.error(`  FAIL  ${name.padEnd(24)} ${err.message}`)
       process.exitCode = 1
       continue
     }

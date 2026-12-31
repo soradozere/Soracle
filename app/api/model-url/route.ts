@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createServiceClient } from "@/lib/supabase/admin"
+import { createModelAssetUrl, modelsOnR2 } from "@/lib/r2-models"
 import { MODEL_BUCKET, MODEL_URL_TTL_SECONDS, findPlayerModel, findSkinAsset } from "@/lib/player-models"
 import { findPropAsset } from "@/lib/prop-assets"
 import { findMastheadAsset } from "@/lib/masthead-assets"
@@ -8,7 +9,9 @@ import { findMastheadAsset } from "@/lib/masthead-assets"
 //
 // The .glb files are Raven/Activision assets, so they aren't committed to this
 // (public) repo and aren't served from /public in production. They sit in a
-// PRIVATE Supabase Storage bucket, and this route hands out links that expire.
+// PRIVATE Cloudflare R2 bucket (lib/r2-models.ts), and this route hands out links
+// that expire. Without that bucket's keys it signs against the Supabase bucket
+// they used to live in.
 //
 // To be clear about what that does and doesn't achieve: anything the browser
 // renders can be downloaded from the network tab — that's unavoidable and not
@@ -23,7 +26,7 @@ import { findMastheadAsset } from "@/lib/masthead-assets"
 // masthead's rotating logo.
 //
 // Two shapes: `?id=` resolves one asset (the model .glb), `?ids=a,b,c`
-// resolves a set in ONE storage round trip via createSignedUrls. The batch
+// resolves a set in one request. The batch
 // shape exists because a dressed profile wants up to a dozen small assets at
 // once — skin textures, hilt, blade pair, mines, flag — and minting them one
 // serverless invocation at a time was most of the profile's request count.
@@ -33,6 +36,23 @@ const MAX_BATCH = 64
 
 function resolveFile(id: string | null) {
   return findPlayerModel(id)?.file ?? findSkinAsset(id) ?? findPropAsset(id) ?? findMastheadAsset(id)
+}
+
+/** Signed URLs for these files, in the same order. Throws if any can't be signed. */
+async function signFiles(files: string[]): Promise<string[]> {
+  if (modelsOnR2()) return Promise.all(files.map((file) => createModelAssetUrl(file, MODEL_URL_TTL_SECONDS)))
+
+  const { data, error } = await createServiceClient()
+    .storage.from(MODEL_BUCKET)
+    .createSignedUrls(files, MODEL_URL_TTL_SECONDS)
+  if (error || !data) throw new Error(error?.message ?? "No signed URLs returned")
+
+  // Any entry can fail individually.
+  return files.map((_, i) => {
+    const signed = data[i]?.signedUrl
+    if (!signed) throw new Error(data[i]?.error ?? "No signed URL returned")
+    return signed
+  })
 }
 
 export async function GET(request: Request) {
@@ -48,17 +68,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    const supabase = createServiceClient()
-    const { data, error } = await supabase.storage
-      .from(MODEL_BUCKET)
-      .createSignedUrl(file, MODEL_URL_TTL_SECONDS)
-
-    if (error || !data?.signedUrl) {
-      return fallback(file, error?.message ?? "No signed URL returned")
-    }
+    const [url] = await signFiles([file])
 
     return NextResponse.json(
-      { url: data.signedUrl, source: "storage" },
+      { url, source: "storage" },
       // Cache well inside the TTL so a reload reuses the link rather than
       // minting a new one, but never so long that we hand out a dead URL.
       { headers: { "Cache-Control": `private, max-age=${Math.floor(MODEL_URL_TTL_SECONDS / 2)}` } },
@@ -83,25 +96,8 @@ async function resolveBatch(param: string) {
   }
 
   try {
-    const supabase = createServiceClient()
-    const { data, error } = await supabase.storage
-      .from(MODEL_BUCKET)
-      .createSignedUrls(
-        files.map((f) => f.file as string),
-        MODEL_URL_TTL_SECONDS,
-      )
-
-    if (error || !data) {
-      return batchFallback(files, error?.message ?? "No signed URLs returned")
-    }
-
-    // createSignedUrls answers in input order; any entry can fail individually.
-    const urls: Record<string, string> = {}
-    for (let i = 0; i < files.length; i++) {
-      const signed = data[i]?.signedUrl
-      if (!signed) return batchFallback(files, data[i]?.error ?? "No signed URL returned")
-      urls[files[i].id] = signed
-    }
+    const signed = await signFiles(files.map((f) => f.file as string))
+    const urls = Object.fromEntries(files.map((f, i) => [f.id, signed[i]]))
 
     return NextResponse.json(
       { urls, source: "storage" },

@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { RankMedal } from "@/components/rank-medal"
+import { loadLeaderboardHistory } from "@/lib/leaderboard-history"
 import {
   ALL_TIME_MIN_MATCHES,
   MONTHLY_MIN_FRACTION,
@@ -138,7 +139,7 @@ export function ImpactLeaderboard({ year, month, scope }: ImpactLeaderboardProps
    * `isStale` lets the effect abandon a response whose month is no longer on screen.
    * The Refresh button passes nothing, because there is nothing newer to lose to.
    */
-  const load = async ({ isStale }: { isStale?: () => boolean } = {}) => {
+  const load = async ({ isStale, fresh }: { isStale?: () => boolean; fresh?: boolean } = {}) => {
     const stale = () => isStale?.() ?? false
     setLoading(true)
     setError(null)
@@ -151,13 +152,7 @@ export function ImpactLeaderboard({ year, month, scope }: ImpactLeaderboardProps
       // through the Supabase project's egress quota. fetchHistoryRows already pages
       // oldest-first by created_at, which is what the chronological `form` pills
       // below need.
-      const res = await fetch("/api/leaderboard-history")
-      if (!res.ok) throw new Error(`Failed to load match history (${res.status})`)
-      const { matches: rawMatches, players, stats: rawStats } = (await res.json()) as {
-        matches: MatchRow[]
-        players: ImpactPlayer[]
-        stats: ImpactStatRow[]
-      }
+      const { matches: rawMatches, players, stats: rawStats } = await loadLeaderboardHistory({ fresh })
 
       const inScope = (m: MatchRow) => {
         if (!(m.red_team?.length && m.blue_team?.length)) return false
@@ -223,7 +218,7 @@ export function ImpactLeaderboard({ year, month, scope }: ImpactLeaderboardProps
     return (
       <div className="p-6 text-center space-y-3">
         <p className="text-red-400">{error}</p>
-        <Button onClick={() => load()} variant="outline" size="sm">
+        <Button onClick={() => load({ fresh: true })} variant="outline" size="sm">
           Retry
         </Button>
       </div>
@@ -323,7 +318,7 @@ export function ImpactLeaderboard({ year, month, scope }: ImpactLeaderboardProps
               </div>
             </DialogContent>
           </Dialog>
-          <Button onClick={() => load()} variant="outline" size="sm">
+          <Button onClick={() => load({ fresh: true })} variant="outline" size="sm">
             <RefreshCw className="w-4 h-4 mr-1.5" />
             Refresh
           </Button>
