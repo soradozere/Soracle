@@ -12,6 +12,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { RankMedal } from "@/components/rank-medal"
+import { loadLeaderboardHistory } from "@/lib/leaderboard-history"
 import {
   ALL_TIME_MIN_MATCHES,
   MONTHLY_MIN_FRACTION,
@@ -247,7 +248,7 @@ export function ProductionLeaderboard({ year, month, scope }: ProductionLeaderbo
    */
   const [view, setView] = useState<"combined" | "byrole">("combined")
 
-  const load = async ({ isStale }: { isStale?: () => boolean } = {}) => {
+  const load = async ({ isStale, fresh }: { isStale?: () => boolean; fresh?: boolean } = {}) => {
     const stale = () => isStale?.() ?? false
     setLoading(true)
     setError(null)
@@ -258,14 +259,7 @@ export function ProductionLeaderboard({ year, month, scope }: ProductionLeaderbo
       // querying matches/players/match_stats directly from the browser on every
       // mount and month change -- that unbounded per-visitor querying is what blew
       // through the Supabase project's egress quota.
-      const res = await fetch("/api/leaderboard-history")
-      if (!res.ok) throw new Error(`Failed to load match history (${res.status})`)
-      const { matches: rawMatches, players, stats: rawStats, killPairs } = (await res.json()) as {
-        matches: MatchRow[]
-        players: ProductionPlayer[]
-        stats: ProductionStatRow[]
-        killPairs: KillRow[]
-      }
+      const { matches: rawMatches, players, stats: rawStats, killPairs } = await loadLeaderboardHistory({ fresh })
 
       const inScope = (m: MatchRow) => {
         if (!(m.red_team?.length && m.blue_team?.length)) return false
@@ -658,7 +652,7 @@ export function ProductionLeaderboard({ year, month, scope }: ProductionLeaderbo
               </div>
             </DialogContent>
           </Dialog>
-          <Button variant="outline" size="sm" onClick={() => load()} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => load({ fresh: true })} disabled={loading}>
             <RefreshCw className={`w-4 h-4 mr-1.5 ${loading ? "animate-spin" : ""}`} aria-hidden />
             Refresh
           </Button>

@@ -27,6 +27,7 @@ import {
 } from "@/lib/achievement-meta"
 import { RARITY_ORDER, bestRarity, pointsForSecret, scoreFor } from "@/lib/achievement-score"
 import { roman } from "@/lib/achievement-format"
+import { packRows, unpackRows } from "@/lib/packed-cache"
 
 // Server-side achievement computation, for the Discord bot flows (unlock pings +
 // =achievements). Reuses the pure computeAchievements over the full history; the
@@ -155,30 +156,35 @@ interface RawHistory {
  * for a write path that bypasses that: Sora edits players/matches by hand in
  * Supabase sometimes, and that's real, not hypothetical.
  *
- * Cached per table rather than as one combined payload: Next's data cache
- * rejects anything over 2MB, and match_stats alone passed that on its own
- * (2.3MB as of Nov 2026, measured straight off Supabase) -- it grows by
- * ~37 columns x 12 players every match played and never shrinks, so it was
- * only a matter of time before the combined payload tipped over. A cache
- * write failure throws through unstable_cache's returned promise even though
- * the underlying fetch succeeded, which is what turned this into a 500 on
- * every page reading match history rather than just a missed cache. cached()
- * below catches that specific failure and falls back to an uncached read so
- * a table outgrowing the limit degrades to "fetched fresh every call" for
- * just that table instead of taking the whole page down with it.
+ * Cached per table, and gzipped (lib/packed-cache.ts): Next's data cache
+ * rejects anything over 2MB, and match_stats passed that uncompressed in Nov
+ * 2026 (2.3MB, measured straight off Supabase) and grows with every match.
+ * Until it was compressed, that one table was re-read from Supabase on every
+ * page rebuild and every leaderboard view.
+ *
+ * A cache write failure throws through unstable_cache's returned promise even
+ * though the underlying fetch succeeded, which once turned this into a 500 on
+ * every page reading match history. cached() below catches that specific
+ * failure and falls back to an uncached read. It should no longer trigger, so
+ * it warns: silently, it costs a full table read per call.
  */
 export const HISTORY_TAG = "achievement-history"
 
-function cached<T>(fn: () => Promise<T>, key: string): () => Promise<T> {
-  const withCache = unstable_cache(fn, ["achievement-history", key], {
+function cached<T>(fn: () => Promise<T[]>, key: string): () => Promise<T[]> {
+  // "gz" in the key: entries outlive a deploy, and one written by the old
+  // uncompressed version would not unpack.
+  const withCache = unstable_cache(async () => packRows(await fn()), ["achievement-history", "gz", key], {
     tags: [HISTORY_TAG],
     revalidate: 3600,
   })
   return async () => {
     try {
-      return await withCache()
+      return unpackRows<T>(await withCache())
     } catch (err) {
-      if (err instanceof Error && err.message.includes("can not be cached")) return fn()
+      if (err instanceof Error && err.message.includes("can not be cached")) {
+        console.warn(`[achievement-history] ${key} is too big to cache; reading it uncached`)
+        return fn()
+      }
       throw err
     }
   }
